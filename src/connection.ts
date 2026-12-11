@@ -22,6 +22,32 @@ import type { WireMessage } from "./protocol";
 
 type WireHandler = (data: unknown) => void;
 
+/** How long an outbound connect attempt may take to open before it is
+ * considered failed (WebRTC can stall silently when no route exists). */
+const CONNECT_TIMEOUT_MS = 15_000;
+
+/**
+ * ICE servers: STUN for fast direct-path discovery plus a free TURN relay as
+ * a fallback, so peers on restrictive networks (mobile carriers and other
+ * symmetric NATs) can still connect when no direct path exists. PeerJS's
+ * default single-STUN-server config is not enough for those cases.
+ */
+const RELAY_HOST = "openrelay.metered.ca";
+const RELAY_CREDENTIALS = "openrelayproject";
+const ICE_CONFIG: RTCConfiguration = {
+    iceServers: [
+        { urls: ["stun:stun.l.google.com:19302", `stun:${RELAY_HOST}:80`] },
+        {
+            urls: [
+                `turn:${RELAY_HOST}:80?transport=udp`,
+                `turn:${RELAY_HOST}:443?transport=tcp`,
+            ],
+            username: RELAY_CREDENTIALS,
+            credential: RELAY_CREDENTIALS,
+        },
+    ],
+};
+
 let wireHandler: WireHandler | null = null;
 
 /** Register the callback invoked with every raw message from the peer. */
@@ -85,11 +111,21 @@ export function setupConnection(c: DataConnection): void {
             teardownConnection();
         }
     });
+    c.on("iceStateChanged", (iceState) => {
+        // ICE negotiation failing (no direct path and no working relay)
+        // otherwise surfaces as nothing at all: the connection just never
+        // opens. Report it and drop the dead connection instead.
+        if (iceState === "failed" && !c.open && state.conn === c) {
+            showConnectError("Connection failed. Could not reach the peer.");
+            reportError(`Connection failed: no route to ${shortPeerId(c.peer)}.`);
+            dropStaleConnection();
+        }
+    });
 }
 
 export function startPeer(): void {
     const id = generateId();
-    const peer = new Peer(ID_PREFIX + id);
+    const peer = new Peer(ID_PREFIX + id, { config: ICE_CONFIG });
     state.peer = peer;
     elements.myId.textContent = "····";
     elements.connectMyId.textContent = "····";
@@ -144,10 +180,24 @@ export function startPeer(): void {
     });
 }
 
+let connectTimer: number | undefined;
+
 export function connectToPeer(shortId: string): void {
     if (!state.peer) return;
     addSystem(`Connecting to ${shortId}…`);
-    setupConnection(state.peer.connect(ID_PREFIX + shortId, { reliable: true }));
+    const c = state.peer.connect(ID_PREFIX + shortId, { reliable: true });
+    setupConnection(c);
+
+    // Watchdog: WebRTC stalls (e.g. ICE never completing on a hostile
+    // network) may produce neither an open nor an error event, leaving the
+    // undismissable connect dialog hanging forever.
+    window.clearTimeout(connectTimer);
+    connectTimer = window.setTimeout(() => {
+        if (state.conn !== c || c.open) return;
+        showConnectError("Connection timed out. Check the ID and try again.");
+        reportError(`Connection to ${shortId} timed out.`);
+        dropStaleConnection();
+    }, CONNECT_TIMEOUT_MS);
 }
 
 export function sendToPeer(message: WireMessage): void {
