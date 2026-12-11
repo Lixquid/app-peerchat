@@ -81,9 +81,9 @@ export function describeError(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
 }
 
-/** Run a promise and report any rejection as a system message. */
+/** Run a promise and report any rejection as an error toast + system message. */
 export function withErrorReporting(promise: Promise<void>, label: string): Promise<void> {
-    return promise.catch((err) => addSystem(`${label}: ${describeError(err)}`));
+    return promise.catch((err) => reportError(`${label}: ${describeError(err)}`));
 }
 
 // ---------------------------------------------------------------------------
@@ -92,12 +92,20 @@ export function withErrorReporting(promise: Promise<void>, label: string): Promi
 
 let toastTimer: number | undefined;
 
-export function showToast(message: string): void {
-    elements.toast.textContent = message;
-    elements.toast.classList.remove("hidden", "toast-out");
+export type ToastKind = "success" | "error";
+
+/** Show a transient toast at the bottom of the screen. The toast is a manual
+ * popover (top layer), so it stays visible even when a modal dialog such as
+ * the connect dialog covers the rest of the UI. */
+export function showToast(message: string, kind: ToastKind = "success"): void {
+    const toast = elements.toast;
+    toast.textContent = message;
+    toast.classList.remove("toast-out");
+    toast.classList.toggle("toast-error", kind === "error");
+    if (!toast.matches(":popover-open")) toast.showPopover();
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => {
-        elements.toast.classList.add("toast-out");
+        toast.classList.add("toast-out");
     }, 3000);
 }
 
@@ -337,6 +345,13 @@ export function buildFilesMessage(
     content.append(header, list, zipButton);
     div.appendChild(content);
     return div;
+}
+
+/** Report an error both in the message list and as a toast, so it remains
+ * visible even when a dialog covers the message list. */
+export function reportError(text: string): void {
+    addSystem(text);
+    showToast(text, "error");
 }
 
 export function scrollToBottom(): void {

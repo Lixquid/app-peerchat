@@ -447,13 +447,18 @@ button.primary:hover:not(:disabled) {
 /* Toast ----------------------------------------------------------------- */
 
 #toast {
+    /* Rendered as a manual popover so it enters the browser's top layer and
+       stays visible above modal dialogs (e.g. the connect dialog). */
     position: fixed;
-    top: 1rem;
+    inset: auto;
+    bottom: 1rem;
     left: 50%;
+    margin: 0;
     transform: translateX(-50%);
     padding: 0.5rem 1.25rem;
     border-radius: 8px;
     background: #2e7d32;
+    border: 1px solid #225d25;
     color: #fff;
     font-size: 0.9rem;
     font-weight: 600;
@@ -467,10 +472,16 @@ button.primary:hover:not(:disabled) {
     animation: toast-out 0.2s ease-in forwards;
 }
 
+#toast.toast-error {
+    background: #c62828;
+    /* Thin, slightly darker red edge instead of the popover's default border. */
+    border: 1px solid #9e1f1f;
+}
+
 @keyframes toast-in {
     from {
         opacity: 0;
-        transform: translateX(-50%) translateY(-0.5rem);
+        transform: translateX(-50%) translateY(0.5rem);
     }
     to {
         opacity: 1;
@@ -485,7 +496,7 @@ button.primary:hover:not(:disabled) {
     }
     to {
         opacity: 0;
-        transform: translateX(-50%) translateY(-0.5rem);
+        transform: translateX(-50%) translateY(0.5rem);
     }
 }
 

@@ -12,6 +12,7 @@ import {
     closeConnectDialog,
     elements,
     openConnectDialog,
+    reportError,
     setLockTitle,
     showConnectError,
     updateComposer,
@@ -79,7 +80,7 @@ export function setupConnection(c: DataConnection): void {
         addSystem("Peer disconnected.");
     });
     c.on("error", (err) => {
-        addSystem(`Connection error: ${err.message ?? err}`);
+        reportError(`Connection error: ${err.message ?? err}`);
         if (state.conn === c && !c.open) {
             teardownConnection();
         }
@@ -129,16 +130,16 @@ export function startPeer(): void {
             case "peer-unavailable":
                 dropStaleConnection();
                 showConnectError("Peer not found. Check the ID and try again.");
-                addSystem("Could not connect: peer unavailable.");
+                reportError("Could not connect: peer unavailable.");
                 break;
             case "network":
             case "server-error":
             case "socket-error":
             case "socket-closed":
-                addSystem(`Network error: ${err.type}. Reconnecting…`);
+                reportError(`Network error: ${err.type}. Reconnecting…`);
                 break;
             default:
-                addSystem(`Error: ${err.type ?? "unknown"}`);
+                reportError(`Error: ${err.type ?? "unknown"}`);
         }
     });
 }

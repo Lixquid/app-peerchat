@@ -13,13 +13,13 @@ import { state } from "./state";
 import {
     addFilesMessage,
     addMessage,
-    addSystem,
     describeError,
     elements,
     formatSize,
     hideSendProgress,
     LARGE_TRANSFER_BYTES,
     openConnectDialog,
+    reportError,
     reportInvalidTransfer,
     showToast,
     showSendProgress,
@@ -94,7 +94,7 @@ async function sendText(): Promise<void> {
             sendToPeer({ type: "text", text });
         }
     } catch (err) {
-        addSystem(`Failed to send: ${describeError(err)}`);
+        reportError(`Failed to send: ${describeError(err)}`);
         return;
     }
     addMessage("You", text, state.encKey !== null);
@@ -211,7 +211,7 @@ async function sendFiles(): Promise<void> {
         }
     } catch (err) {
         if (chunked) hideSendProgress();
-        addSystem(`Failed to send files: ${describeError(err)}`);
+        reportError(`Failed to send files: ${describeError(err)}`);
         return;
     }
     if (chunked) hideSendProgress();
@@ -357,7 +357,7 @@ elements.passwordForm.addEventListener("submit", (event) => {
     event.preventDefault();
     startEncryptionHandshake()
         .then(() => elements.passwordDialog.close())
-        .catch((err) => addSystem(`Encryption handshake failed: ${describeError(err)}`));
+        .catch((err) => reportError(`Encryption handshake failed: ${describeError(err)}`));
 });
 
 elements.unlockCancelButton.addEventListener("click", () => {
@@ -392,7 +392,7 @@ elements.connectForm.addEventListener("submit", (event) => {
 
 elements.toast.addEventListener("animationend", () => {
     if (elements.toast.classList.contains("toast-out")) {
-        elements.toast.classList.add("hidden");
+        if (elements.toast.matches(":popover-open")) elements.toast.hidePopover();
         elements.toast.classList.remove("toast-out");
     }
 });
