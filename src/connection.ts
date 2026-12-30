@@ -10,6 +10,7 @@ import { clearConnection, resetEncryptionState, state } from "./state";
 import {
     addSystem,
     closeConnectDialog,
+    describeError,
     elements,
     openConnectDialog,
     reportError,
@@ -19,6 +20,7 @@ import {
     updateQrCode,
 } from "./ui";
 import type { WireMessage } from "./protocol";
+import { createCustomTurnServer } from "./turn";
 
 type WireHandler = (data: unknown) => void;
 
@@ -27,26 +29,22 @@ type WireHandler = (data: unknown) => void;
 const CONNECT_TIMEOUT_MS = 15_000;
 
 /**
- * ICE servers: STUN for fast direct-path discovery plus a free TURN relay as
- * a fallback, so peers on restrictive networks (mobile carriers and other
+ * ICE servers: STUN for fast direct-path discovery plus TURN relays as a
+ * fallback, so peers on restrictive networks (mobile carriers and other
  * symmetric NATs) can still connect when no direct path exists. PeerJS's
  * default single-STUN-server config is not enough for those cases.
  */
 const RELAY_HOST = "openrelay.metered.ca";
-const RELAY_CREDENTIALS = "openrelayproject";
-const ICE_CONFIG: RTCConfiguration = {
-    iceServers: [
-        { urls: ["stun:stun.l.google.com:19302", `stun:${RELAY_HOST}:80`] },
-        {
-            urls: [
-                `turn:${RELAY_HOST}:80?transport=udp`,
-                `turn:${RELAY_HOST}:443?transport=tcp`,
-            ],
-            username: RELAY_CREDENTIALS,
-            credential: RELAY_CREDENTIALS,
-        },
-    ],
-};
+const ICE_SERVERS: RTCIceServer[] = [
+    { urls: ["stun:stun.l.google.com:19302", `stun:${RELAY_HOST}:80`] },
+];
+
+async function createIceConfig(): Promise<RTCConfiguration> {
+    const turnServer = await createCustomTurnServer();
+    return {
+        iceServers: turnServer ? [...ICE_SERVERS, turnServer] : ICE_SERVERS,
+    };
+}
 
 let wireHandler: WireHandler | null = null;
 
@@ -117,15 +115,26 @@ export function setupConnection(c: DataConnection): void {
         // opens. Report it and drop the dead connection instead.
         if (iceState === "failed" && !c.open && state.conn === c) {
             showConnectError("Connection failed. Could not reach the peer.");
-            reportError(`Connection failed: no route to ${shortPeerId(c.peer)}.`);
+            reportError(
+                `Connection failed: no route to ${shortPeerId(c.peer)}.`,
+            );
             dropStaleConnection();
         }
     });
 }
 
-export function startPeer(): void {
+export async function startPeer(): Promise<void> {
     const id = generateId();
-    const peer = new Peer(ID_PREFIX + id, { config: ICE_CONFIG });
+    let config: RTCConfiguration;
+    try {
+        config = await createIceConfig();
+    } catch (err) {
+        reportError(
+            `Could not initialize TURN credentials: ${describeError(err)}`,
+        );
+        return;
+    }
+    const peer = new Peer(ID_PREFIX + id, { config });
     state.peer = peer;
     elements.myId.textContent = "····";
     elements.connectMyId.textContent = "····";
@@ -134,7 +143,9 @@ export function startPeer(): void {
         elements.myId.textContent = id;
         elements.connectMyId.textContent = id;
         updateQrCode(id);
-        addSystem(`Your ID is ${id}. Share it with a peer, or enter theirs to connect.`);
+        addSystem(
+            `Your ID is ${id}. Share it with a peer, or enter theirs to connect.`,
+        );
         updateComposer();
 
         // Show the connect dialog as part of the load workflow. It stays
@@ -149,7 +160,9 @@ export function startPeer(): void {
     peer.on("connection", (incoming) => {
         if (state.conn && state.conn.open) {
             incoming.close();
-            addSystem("Rejected an incoming connection: already connected to a peer.");
+            addSystem(
+                "Rejected an incoming connection: already connected to a peer.",
+            );
             return;
         }
         dropStaleConnection();
@@ -161,7 +174,7 @@ export function startPeer(): void {
             case "unavailable-id":
                 peer.destroy();
                 state.peer = null;
-                startPeer();
+                void startPeer();
                 break;
             case "peer-unavailable":
                 dropStaleConnection();

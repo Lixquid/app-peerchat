@@ -438,5 +438,5 @@ if (state.autoConnectTarget) {
     clearConnectHash();
 }
 
-startPeer();
+void startPeer();
 updateComposer();

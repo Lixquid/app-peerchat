@@ -16,6 +16,9 @@ jobs:
               run: "npm ci"
             - name: Build
               run: "npm run build"
+              env:
+                  VITE_TURN_HOST: ${{ vars.TURN_HOST }}
+                  VITE_TURN_SECRET: ${{ secrets.TURN_SECRET }}
             - name: "Upload artifact"
               uses: "actions/upload-pages-artifact@v3"
               with:
