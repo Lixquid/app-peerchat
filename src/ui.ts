@@ -34,6 +34,7 @@ export const elements = {
     aboutButton: $<HTMLButtonElement>("about-button"),
     connectAboutButton: $<HTMLButtonElement>("connect-about-button"),
     aboutDialog: $<HTMLDialogElement>("about-dialog"),
+    connectionDiagnostics: $<HTMLElement>("connection-diagnostics"),
     aboutCloseButton: $<HTMLButtonElement>("about-close"),
     toast: $<HTMLElement>("toast"),
     connectButton: $<HTMLButtonElement>("connect-button"),

@@ -5,6 +5,7 @@
 
 import "./style.css";
 import { toBase64 } from "./crypto";
+import { getConnectionDiagnostics } from "./diagnostics";
 import { clearConnectHash, readConnectHash } from "./ids";
 import type { ReceivedFile } from "./protocol";
 import { CHUNK_SIZE, chunkBytes, validateWireMessage } from "./protocol";
@@ -346,8 +347,21 @@ window.addEventListener("paste", (event) => {
     prepareFiles(files);
 });
 
-elements.aboutButton.addEventListener("click", () => elements.aboutDialog.showModal());
-elements.connectAboutButton.addEventListener("click", () => elements.aboutDialog.showModal());
+async function refreshConnectionDiagnostics(): Promise<void> {
+    try {
+        elements.connectionDiagnostics.textContent = await getConnectionDiagnostics();
+    } catch (err) {
+        elements.connectionDiagnostics.textContent = `Diagnostics unavailable: ${describeError(err)}`;
+    }
+}
+
+function openAboutDialog(): void {
+    elements.aboutDialog.showModal();
+    void refreshConnectionDiagnostics();
+}
+
+elements.aboutButton.addEventListener("click", openAboutDialog);
+elements.connectAboutButton.addEventListener("click", openAboutDialog);
 elements.aboutCloseButton.addEventListener("click", () => elements.aboutDialog.close());
 
 elements.lockButton.addEventListener("click", () => {

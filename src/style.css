@@ -545,6 +545,21 @@ dialog h2 {
     color: var(--accent-hover);
 }
 
+.diagnostics-panel {
+    background: #000;
+    color: #fff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 18rem;
+    overflow: auto;
+    margin: 1rem 0;
+    padding: 0.75rem;
+    border-radius: 6px;
+}
+
 dialog input {
     width: 100%;
     background: var(--surface-2);
