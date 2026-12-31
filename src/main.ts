@@ -346,6 +346,10 @@ window.addEventListener("paste", (event) => {
     prepareFiles(files);
 });
 
+elements.aboutButton.addEventListener("click", () => elements.aboutDialog.showModal());
+elements.connectAboutButton.addEventListener("click", () => elements.aboutDialog.showModal());
+elements.aboutCloseButton.addEventListener("click", () => elements.aboutDialog.close());
+
 elements.lockButton.addEventListener("click", () => {
     if (state.encKey) return;
     elements.passwordInput.value = "";

@@ -52,6 +52,18 @@ h1 {
     margin: 0;
 }
 
+.about-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+}
+
+.about-button:hover {
+    color: var(--accent);
+}
+
 #my-id-box {
     display: flex;
     align-items: center;
@@ -518,6 +530,19 @@ dialog::backdrop {
 dialog h2 {
     margin: 0 0 0.5rem;
     font-size: 1.1rem;
+}
+
+#about-dialog h2,
+#connect-dialog .connect-intro h2 {
+    font-size: 2.2rem;
+}
+
+#about-dialog a {
+    color: var(--accent);
+}
+
+#about-dialog a:hover {
+    color: var(--accent-hover);
 }
 
 dialog input {

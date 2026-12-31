@@ -17,7 +17,7 @@
   <body>
     <div id="app">
       <header>
-        <h1>Peerchat</h1>
+        <h1><button id="about-button" class="about-button" type="button">Peerchat</button></h1>
         <div id="my-id-box">
           <span class="label">Your ID:</span>
           <code id="my-id">····</code>
@@ -63,9 +63,21 @@
       </footer>
     </div>
 
+    <dialog id="about-dialog" aria-labelledby="about-title">
+      <h2 id="about-title">Peerchat</h2>
+      <p>by <a href="https://lixquid.com" target="_blank" rel="noopener noreferrer">Lixquid</a></p>
+      <p>
+        <a href="https://github.com/lixquid/app-peerchat" target="_blank" rel="noopener noreferrer">Source code</a>,
+        MIT License
+      </p>
+      <div class="dialog-buttons">
+        <button type="button" id="about-close" class="icon-button">Close</button>
+      </div>
+    </dialog>
+
     <dialog id="connect-dialog">
       <div class="connect-intro">
-        <h2>Connect to a peer</h2>
+        <h2><button id="connect-about-button" class="about-button" type="button">Peerchat</button></h2>
         <p class="muted">Your ID:</p>
         <div id="connect-my-id" class="big-id">····</div>
         <div id="qr-box"><canvas id="qr-canvas" width="220" height="220"></canvas></div>
@@ -86,8 +98,8 @@
           <button type="submit" class="primary" id="connect-submit" disabled>Connect</button>
         </div>
         <p id="connect-error" class="error hidden"></p>
-        <div class="dialog-buttons">
-          <button type="button" id="connect-cancel" class="hidden">Cancel</button>
+        <div id="connect-dialog-buttons" class="dialog-buttons hidden">
+          <button type="button" id="connect-cancel">Cancel</button>
         </div>
       </form>
     </dialog>

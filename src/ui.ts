@@ -31,6 +31,10 @@ export const elements = {
     connectMyId: $<HTMLElement>("connect-my-id"),
     qrCanvas: $<HTMLCanvasElement>("qr-canvas"),
     copyId: $<HTMLButtonElement>("copy-id"),
+    aboutButton: $<HTMLButtonElement>("about-button"),
+    connectAboutButton: $<HTMLButtonElement>("connect-about-button"),
+    aboutDialog: $<HTMLDialogElement>("about-dialog"),
+    aboutCloseButton: $<HTMLButtonElement>("about-close"),
     toast: $<HTMLElement>("toast"),
     connectButton: $<HTMLButtonElement>("connect-button"),
     messages: $<HTMLElement>("messages"),
@@ -54,6 +58,7 @@ export const elements = {
     peerIdInput: $<HTMLInputElement>("peer-id-input"),
     connectSubmit: $<HTMLButtonElement>("connect-submit"),
     connectError: $<HTMLElement>("connect-error"),
+    connectDialogButtons: $<HTMLDivElement>("connect-dialog-buttons"),
     connectCancelButton: $<HTMLButtonElement>("connect-cancel"),
     passwordDialog: $<HTMLDialogElement>("password-dialog"),
     passwordForm: $<HTMLFormElement>("password-form"),
@@ -504,14 +509,14 @@ export function updateComposer(): void {
 
 export function showConnectError(text: string): void {
     elements.connectError.textContent = text;
-    elements.connectError.classList.remove("hidden");
+    elements.connectError.classList.toggle("hidden", text.length === 0);
 }
 
 export function openConnectDialog(): void {
     showConnectError("");
     elements.peerIdInput.value = "";
     elements.connectSubmit.disabled = true;
-    elements.connectCancelButton.classList.toggle("hidden", !state.connectDialogDismissable);
+    elements.connectDialogButtons.classList.toggle("hidden", !state.connectDialogDismissable);
     elements.connectDialog.showModal();
     elements.peerIdInput.focus();
 }
