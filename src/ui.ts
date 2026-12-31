@@ -518,7 +518,7 @@ export function openConnectDialog(): void {
     elements.peerIdInput.value = "";
     elements.connectSubmit.disabled = true;
     elements.connectDialogButtons.classList.toggle("hidden", !state.connectDialogDismissable);
-    elements.connectDialog.showModal();
+    if (!elements.connectDialog.open) elements.connectDialog.showModal();
     elements.peerIdInput.focus();
 }
 
